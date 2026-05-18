@@ -27,7 +27,7 @@ GROUP_MEMBER_IDS = ['s3960652','s4155150','s4110661','s4189058']
 MODULUS = 2_147_483_647  # a large prime, good enough for this educational simulation
 SCALE = 2_000
 LEARNING_RATE = 0.05
-LINEAR_STEPS = 12
+LINEAR_STEPS = 60
 TRAIN_RATIO = 0.7
 LOGISTIC_PUBLIC_WEIGHTS = np.array([-0.18, 0.72, 0.96, 0.34, -0.68], dtype=float)
 BASE_DIR = Path(__file__).resolve().parent

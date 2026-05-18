@@ -1,0 +1,136 @@
+PART C: LINEAR REGRESSION CODING AND EXPERIMENTS
+
+
+Q7. Complete the Trusted Plaintext and Distributed Plaintext Code
+
+The following five TODOs were completed to implement the design matrix construction, plaintext gradient, trusted central training loop, local hospital gradient, and distributed training loop.
+
+TODO 1 builds the design matrix by extracting the four feature columns, prepending an intercept column of ones, and extracting the target column risk_score into a separate array.
+
+[INSERT SCREENSHOT: q7-todo1.png]
+
+TODO 2 computes the MSE gradient as (2/n) * X.T @ (X @ w - y).
+
+[INSERT SCREENSHOT: q7-todo2.png]
+
+TODO 3 runs the trusted central training loop, initialising weights at zero and applying the gradient update at each of the 12 steps.
+
+[INSERT SCREENSHOT: q7-todo3.png]
+
+TODO 4 computes each hospital's local gradient sum without dividing by the total record count, so the division can be applied correctly after both hospitals have contributed.
+
+[INSERT SCREENSHOT: q7-todo4.png]
+
+TODO 5 runs the distributed training loop using the aggregated gradients from both hospitals instead of a single central computation.
+
+[INSERT SCREENSHOT: q7-todo5.png]
+
+The output below shows the initial gradients, final weights, and the confirmation that the central and distributed settings produce identical results.
+
+[INSERT SCREENSHOT: q7-output.png]
+
+Key results:
+Trusted central weights:       [1.1196, 0.3074, 0.9622, 0.0288, 0.1382]
+Distributed plaintext weights: [1.1196, 0.3074, 0.9622, 0.0288, 0.1382]
+Absolute difference:           [0.0, 0.0, 0.0, 0.0, 0.0]
+
+The two methods produce identical weights, confirming that the gradient decomposition across hospitals is equivalent to the centralised approach.
+
+
+
+Q8. Complete the MPC Linear Regression Training Code
+
+TODOs 6-15 were completed to implement the two-server MPC simulation using additive secret sharing, fixed-point arithmetic, and Beaver-style multiplication.
+
+TODO 6 encodes real numbers into fixed-point integers by multiplying by SCALE = 2000, rounding, and reducing modulo MODULUS.
+
+[INSERT SCREENSHOT: q8-todo6.png]
+
+TODO 7 decodes field elements back to real numbers by converting to a signed integer and dividing by SCALE.
+
+[INSERT SCREENSHOT: q8-todo7.png]
+
+TODO 8 splits a secret into two additive shares by sampling a random share s0 and computing s1 = secret - s0 mod MODULUS.
+
+[INSERT SCREENSHOT: q8-todo8.png]
+
+TODO 9 reconstructs a secret by summing its two shares modulo MODULUS.
+
+[INSERT SCREENSHOT: q8-todo9.png]
+
+TODO 10 adds two shared values by adding each server's shares separately modulo MODULUS, requiring no communication between servers.
+
+[INSERT SCREENSHOT: q8-todo10.png]
+
+TODO 11 subtracts two shared values using the same per-server approach as addition.
+
+[INSERT SCREENSHOT: q8-todo11.png]
+
+TODO 12 multiplies a shared value by a public constant by scaling each share independently, then truncating back to SCALE.
+
+[INSERT SCREENSHOT: q8-todo12.png]
+
+TODO 13 implements Beaver-style secure multiplication. Masked values d = x - a and e = y - b are opened, and the product is reconstructed using x * y = c + d*b + e*a + d*e, with truncation applied after.
+
+[INSERT SCREENSHOT: q8-todo13.png]
+
+TODO 14 computes a secure dot product by accumulating Beaver multiplications across all feature dimensions into a shared running total.
+
+[INSERT SCREENSHOT: q8-todo14.png]
+
+TODO 15 implements one full secure gradient descent step: encoding X and y, secret-sharing each row, computing secure predictions and residuals, accumulating gradient contributions, scaling by 2/n and the learning rate, and updating the shared weights.
+
+[INSERT SCREENSHOT: q8-todo15a.png]
+[INSERT SCREENSHOT: q8-todo15b.png]
+
+The output below shows the final weights and MSE for all three training settings.
+
+[INSERT SCREENSHOT: q8-output.png]
+
+Key results:
+Trusted central weights:   [1.1196, 0.3074, 0.9622, 0.0288, 0.1382]
+Distributed weights:       [1.1196, 0.3074, 0.9622, 0.0288, 0.1382]
+Two-server MPC weights:    [1.1250, 0.3095, 0.9660, 0.0300, 0.1390]
+Absolute |central - MPC|:  [0.005352, 0.002092, 0.003751, 0.001243, 0.000845]
+
+Central train MSE:       0.763709  |  test MSE: 0.728835
+Distributed train MSE:   0.763709  |  test MSE: 0.728835
+MPC train MSE:           0.754798  |  test MSE: 0.719459
+
+
+Q9. Compare the Three Linear Settings and Perform One Sensitivity Study
+
+The table below summarises the results across the three training configurations.
+
+Setting                   | Train MSE | Test MSE  | Weights [w0 .. w4]
+--------------------------|-----------|-----------|-------------------------------------
+Trusted central plaintext | 0.763709  | 0.728835  | 1.1196, 0.3074, 0.9622, 0.0288, 0.1382
+Distributed plaintext     | 0.763709  | 0.728835  | 1.1196, 0.3074, 0.9622, 0.0288, 0.1382
+Two-server MPC            | 0.754798  | 0.719459  | 1.1250, 0.3095, 0.9660, 0.0300, 0.1390
+
+The trusted central and distributed plaintext settings produce identical weights and MSE, confirming that splitting the gradient computation across hospitals introduces no approximation. Both curves in Figure 4 overlap exactly.
+
+The MPC weights differ from the plaintext weights by small amounts (largest deviation 0.0054 on the intercept). These differences come from the rounding introduced by fixed-point truncation after each Beaver multiplication. The MPC model achieves a comparable test MSE to the plaintext baseline (0.719459 vs 0.728835 respectively), this result should not be interpreted as a performance improvement, rather a random deviation caused by noise.
+
+[INSERT FIGURE 4: training_curve_group_0652_0661_5150_9058.png]
+
+Figure 4: Training curves for all three settings over 12 gradient descent steps. The trusted central and distributed plaintext curves overlap exactly. The MPC curve follows the same trajectory with minor deviation due to the truncation noise introduced.
+
+
+Sensitivity Study: Effect of Fixed-Point Scale
+
+MPC training was repeated with SCALE reduced from 2000 to 50. All other settings remained the same.
+
+Setting                      | Test MSE
+-----------------------------|----------
+MPC, SCALE = 2000 (default)  | 0.719459
+MPC, SCALE = 50              | 1.258260
+Plaintext baseline           | 0.728835
+
+Reducing the scale caused test MSE to jump from 0.719 to 1.258, which is roughly 70% worse than the plaintext baseline. 
+
+At SCALE = 2000, each weight update step is represented with a resolution of 0.0005. At SCALE = 50, that resolution drops to 0.02. To put that in context, the learning rate is 0.05 and the initial gradient on the intercept is about 3.08, so the first weight update should be approximately 0.154. At SCALE = 50, this value gets rounded to the nearest multiple of 0.02, introducing a rounding error of up to 13% on a single step. Across 12 training steps and five features, these errors accumulate and compound, so the model never converges to a good solution — each step is too imprecise to reach a stable minimum.
+ 
+This illustrates an aspect of fixed-point MPC design - the choice of fixed-point scale is not arbitrary. It needs to be calibrated to the magnitude of the values being computed — in this case the learning rate, the gradient values, and the number of training steps influence what level of precision is achieved at a given SCALE value. SCALE = 2000 is adequate for this dataset and these hyperparameters. A more complex dataset with larger gradients or more training steps might require a higher scale to maintain the same level of accuracy. Additionally, higher SCALE precision would also lead to longer encoded integers and requiring higher computation or reaching practical limitations (such as overflow in the associated multiplications).
+
+
